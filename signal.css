@@ -1,0 +1,11 @@
+.local-wave-wrap { position: relative; height: 144px; margin-top: 10px; background: #000; }
+.wave-empty[hidden] { display: none; }
+.plot { height: 136px; background: #000; }
+.video-stage video, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+#overlay { pointer-events: none; }
+.readings-panel h3 { font-size: 12px; font-weight: 500; margin: 18px 0 8px; }
+#cameraStatus { max-width: 30ch; }
+
+.phone-entry { display: flex; flex-wrap: wrap; gap: 1rem; }
+.phone-entry:has(a:not([hidden])) { margin-bottom: 1rem; }
+.phone-entry a { color: inherit; text-decoration: underline; padding: .5rem 0; }
