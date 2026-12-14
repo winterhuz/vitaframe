@@ -34,4 +34,24 @@ export async function getLineIdToken() {
   return token;
 }
 
+// LINE passes a rich-menu URL's query through liff.state. Finish that redirect
+// before opening the camera, or the SDK can reload a running measurement.
+if (inLine && new URLSearchParams(location.search).has('liff.state')) {
+  const button = document.getElementById('startButton');
+  const label = document.getElementById('startButtonText');
+  button.disabled = true;
+  label.textContent = '正在開啟 LINE 量測';
+  let finished = false;
+  const release = message => {
+    if (finished) return;
+    finished = true;
+    button.disabled = false;
+    label.textContent = '開始 Live 監測';
+    const status = document.getElementById('lineResultStatus');
+    if (message && status) status.textContent = message;
+  };
+  initLiff().then(() => release()).catch(() => release('LINE 入口初始化失敗；仍可只使用本機量測'));
+  setTimeout(() => release('LINE 入口逾時；仍可只使用本機量測'), 12000);
+}
+
 
