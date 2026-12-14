@@ -67,7 +67,8 @@ function stop(message = '監測已停止') {
 }
 
 async function sendLineResult(s) {
-  if (!s.lineToken || !s.stableHeart || s.lineSent || s.lineSending) return;
+  if (!s.lineToken || !s.stableHeart || !s.stableAt ||
+      performance.now() - s.stableAt > 60000 || s.lineSent || s.lineSending) return;
   s.lineSending = true;
   el('lineResultStatus').textContent = '正在傳送穩定量測結果至 LINE…';
   try {
@@ -226,9 +227,14 @@ async function start() {
         const valid = facePresent && now - lastFaceAt < 500 && Number.isFinite(sqi) && sqi > 0.38 && Number.isFinite(hr);
         if (valid) lastHr = hr / 30 / dt;
         const stable = s.heartWindow.add(now, valid ? hr / 30 / dt : NaN, sqi);
-        s.stableHeart = stable;
         if (stable !== null) {
+          s.stableHeart = stable;
+          s.stableAt = now;
+          if (s.lineToken && !s.bmi && !s.bmiUnavailable)
+            el('lineResultStatus').textContent = '已擷取穩定心率，等待完整 BMI 片段';
           if (s.lineToken && (s.bmi || s.bmiUnavailable)) sendLineResult(s);
+        } else if (s.lineToken && !s.stableHeart && !s.lineSent) {
+          el('lineResultStatus').textContent = '等待穩定心率（有效取樣 ' + s.heartWindow.samples.length + '/12）';
         }
         if (lastHr !== null) plot.postMessage({ type: 'trend_data', payload: { hr: lastHr, valid } });
         el('localHeartRate').textContent = valid ? (hr / 30 / dt).toFixed(1) : '-';
@@ -305,8 +311,6 @@ async function start() {
       el('faceStatus').textContent = face ? 'BlazeFace 已偵測' : '未偵測到臉部';
       if (!face) {
         s.heartWindow.reset();
-        s.stableHeart = null;
-        s.bmi = null;
         plot.postMessage({ type: 'bvp_data', payload: 0 });
         el('localHeartRate').textContent = el('localSqi').textContent = '-';
         s.roi?.loseFace();
