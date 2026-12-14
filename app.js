@@ -132,6 +132,8 @@ async function start() {
     s.stream = stream;
     stream.getVideoTracks()[0].onended = () => { if (active === s) stop('攝影機已中斷'); };
     video.srcObject = stream;
+    el('videoStage').classList.add('camera-active');
+    el('cameraDot').classList.add('on');
     await video.play();
     if (active !== s) return;
     el('cameraStatus').textContent = '攝影機串流中，正在載入本機模型';
@@ -216,8 +218,6 @@ async function start() {
     }
     frame.width = overlay.width = video.videoWidth;
     frame.height = overlay.height = video.videoHeight;
-    el('videoStage').classList.add('camera-active');
-    el('cameraDot').classList.add('on');
     el('cameraStatus').textContent = '攝影機串流中';
     el('scanText').textContent = '臉部影格擷取中';
     el('localWaveEmpty').lastElementChild.textContent = '等待臉部進入畫面';
