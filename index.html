@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#071411" />
   <title>VITALSENSE｜本機生理監測</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261214d" />
   <link rel="stylesheet" href="signal.css" />
 </head>
 <body>
@@ -54,7 +54,7 @@
               <div class="video-overlay-bottom"><span class="scan-status"><b></b><span id="scanText">等待開始</span></span><span class="scan-time" id="scanTime">00:00</span></div>
               <div class="scan-line" aria-hidden="true"></div>
             </div>
-            <div class="video-footer"><div class="privacy-note"><span class="privacy-lock">▣</span><span>心率在手機計算；BMI 開放且有名額時，會加密傳送 64×64 臉部影格至展示工作站<span class="privacy-sub">點選開始即同意本次量測，可隨時停止。</span></span></div><button class="primary-button" id="startButton" type="button" aria-pressed="false"><span class="button-play">▶</span><span id="startButtonText">開始 Live 監測</span><span class="button-arrow">↗</span></button></div>
+            <div class="video-footer"><div class="privacy-note"><span class="privacy-lock">▣</span><span>心率在手機計算；BMI 開放且有名額時，會加密傳送 64×64 臉部影格至展示工作站<span class="privacy-sub">點選開始即同意本次量測，可隨時停止。</span><label class="line-result-optin"><input id="sendLineResult" type="checkbox">量測完成後，將穩定心率與可用的 BMI 估計值傳到 LINE 官方帳號聊天室</label><span class="privacy-sub" id="lineResultStatus" role="status">需以 LINE 登入並加入好友；在聊天室傳「開啟提醒」可訂閱每日提醒。</span></span></div><button class="primary-button" id="startButton" type="button" aria-pressed="false"><span class="button-play">▶</span><span id="startButtonText">開始 Live 監測</span><span class="button-arrow">↗</span></button></div>
           </article>
 
           <article class="panel waveform-panel" id="waveform">
@@ -82,8 +82,7 @@
       <footer class="page-footer"><span>VITALSENSE <span>·</span> 本機生理監測平台</span><span>DEMO ENVIRONMENT&nbsp; / &nbsp;研究驗證介面</span></footer>
     </main>
   </div>
-  <script type="module" src="line-entry.js?v=20261214b"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261214d"></script>
 </body>
 </html>
 

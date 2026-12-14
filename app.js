@@ -1,4 +1,7 @@
 import { bmiModels, showReading } from './bmi-readings.js';
+import { getLineIdToken } from './line-entry.js';
+import { StableHeartRate, completedBmi } from './stable-reading.js';
+import { apiOrigin } from './config.js';
 import { RoiApi } from './roi-api.js';
 import { openChannel } from './secure-channel.js';
 import { FaceDetector, FilesetResolver } from './facephys/runtime/vision/vision_bundle.mjs';
@@ -34,6 +37,7 @@ function clearPlots() {
 function stop(message = '監測已停止') {
   const s = active;
   if (!s) return;
+  if (message === '監測已停止' && s.lineToken && s.stableHeart && !s.lineSent) sendLineResult(s);
   active = null;
   s.roi?.close();
   el('transportStatus').textContent = idleTransport;
@@ -60,6 +64,27 @@ function stop(message = '監測已停止') {
   el('apiStatus').textContent = message;
   el('fps').textContent = '— FPS';
   el('scanTime').textContent = '00:00';
+}
+
+async function sendLineResult(s) {
+  if (!s.lineToken || !s.stableHeart || s.lineSent || s.lineSending) return;
+  s.lineSending = true;
+  el('lineResultStatus').textContent = '正在傳送穩定量測結果至 LINE…';
+  try {
+    const response = await fetch(apiOrigin + '/api/line/measurement', {
+      method: 'POST', redirect: 'error',
+      headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' },
+      body: JSON.stringify({ id_token: s.lineToken, measurement_id: s.measurementId,
+        heart_rate: s.stableHeart, bmi: s.bmi || null })
+    });
+    if (!response.ok) throw new Error(response.status === 403 ? '請先加入官方帳號好友' : '傳送失敗（' + response.status + '）');
+    s.lineSent = true;
+    el('lineResultStatus').textContent = '已將結果傳送至 LINE 聊天室';
+  } catch (error) {
+    el('lineResultStatus').textContent = 'LINE 結果未送達：' + error.message;
+  } finally {
+    s.lineSending = false;
+  }
 }
 
 function spawn(s, name) {
@@ -114,7 +139,8 @@ function initPlots(worker) {
 }
 
 async function start() {
-  const s = { workers: [], controller: new AbortController(), raf: 0 };
+  const s = { workers: [], controller: new AbortController(), raf: 0,
+    heartWindow: new StableHeartRate(), measurementId: crypto.randomUUID(), lineSent: false };
   active = s;
   button.setAttribute('aria-pressed', 'true');
   button.classList.add('running');
@@ -136,6 +162,16 @@ async function start() {
     el('cameraDot').classList.add('on');
     await video.play();
     if (active !== s) return;
+    if (el('sendLineResult')?.checked) {
+      el('lineResultStatus').textContent = '正在確認 LINE 身分…';
+      getLineIdToken().then(token => {
+        s.lineToken = token;
+        if (active === s) el('lineResultStatus').textContent = '等待穩定心率與完整 BMI 片段';
+        if (s.stableHeart && (s.bmi || s.bmiUnavailable)) sendLineResult(s);
+      }).catch(error => {
+        if (active === s) el('lineResultStatus').textContent = 'LINE 回傳未啟用：' + error.message;
+      });
+    }
     el('cameraStatus').textContent = '攝影機串流中，正在載入本機模型';
     const vision = await FilesetResolver.forVisionTasks(asset('runtime/vision/wasm'));
     if (active !== s) return;
@@ -183,6 +219,11 @@ async function start() {
       if (now - lastLocalUpdate >= 500) {
         const valid = facePresent && now - lastFaceAt < 500 && Number.isFinite(sqi) && sqi > 0.38 && Number.isFinite(hr);
         if (valid) lastHr = hr / 30 / dt;
+        const stable = s.heartWindow.add(now, valid ? hr / 30 / dt : NaN, sqi);
+        s.stableHeart = stable;
+        if (stable !== null) {
+          if (s.lineToken && (s.bmi || s.bmiUnavailable)) sendLineResult(s);
+        }
         if (lastHr !== null) plot.postMessage({ type: 'trend_data', payload: { hr: lastHr, valid } });
         el('localHeartRate').textContent = valid ? (hr / 30 / dt).toFixed(1) : '-';
         el('localSqi').textContent = facePresent && Number.isFinite(sqi) ? sqi.toFixed(2) : '-';
@@ -198,13 +239,23 @@ async function start() {
     function localOnly() {
       s.roi?.close();
       s.roi = null;
+      s.bmi = null;
       for (const name of bmiModels) el(name).textContent = '—';
       el('transportStatus').textContent = '僅裝置端心率';
       el('apiStatus').textContent = 'BMI 忙碌或未開放，本次僅量測心率';
+      s.bmiUnavailable = true;
+      if (s.stableHeart) sendLineResult(s);
     }
     el('apiStatus').textContent = '正在連接 BMI';
     openChannel().then(channel => {
-      const roi = new RoiApi(channel, showReading, localOnly);
+      const roi = new RoiApi(channel, result => {
+        showReading(result);
+        const bmi = completedBmi(result);
+        if (bmi) {
+          s.bmi = bmi;
+          if (s.stableHeart) sendLineResult(s);
+        }
+      }, localOnly);
       if (active !== s) { roi.close(); return; }
       s.roi = roi;
       el('transportStatus').textContent = '傳輸加密已啟用';
@@ -236,6 +287,9 @@ async function start() {
       facePresent = Boolean(face);
       el('faceStatus').textContent = face ? 'BlazeFace 已偵測' : '未偵測到臉部';
       if (!face) {
+        s.heartWindow.reset();
+        s.stableHeart = null;
+        s.bmi = null;
         plot.postMessage({ type: 'bvp_data', payload: 0 });
         el('localHeartRate').textContent = el('localSqi').textContent = '-';
         s.roi?.loseFace();
@@ -260,7 +314,7 @@ async function start() {
       y = Math.max(0, y);
       w = Math.min(w, frame.width - x);
       h = Math.min(h, frame.height - y);
-      if (w <= 0 || h <= 0) { s.roi?.loseFace(); return; }
+      if (w <= 0 || h <= 0) { s.heartWindow.reset(); s.stableHeart = null; s.bmi = null; s.roi?.loseFace(); return; }
       cropCtx.drawImage(frame, x, y, w, h, 0, 0, 36, 36);
       const pixels = cropCtx.getImageData(0, 0, 36, 36).data;
       const rgb = new Float32Array(36 * 36 * 3);
@@ -309,7 +363,7 @@ async function start() {
 }
 
 button.addEventListener('click', () => active ? stop() : start());
-document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-window.addEventListener('pagehide', () => stop());
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop('頁面已隱藏'); });
+window.addEventListener('pagehide', () => stop('頁面已離開'));
 
 
