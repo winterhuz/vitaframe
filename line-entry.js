@@ -34,5 +34,4 @@ export async function getLineIdToken() {
   return token;
 }
 
-if (liffId && inLine) initLiff().catch(() => {});
 

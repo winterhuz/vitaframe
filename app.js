@@ -1,5 +1,5 @@
 import { bmiModels, showReading } from './bmi-readings.js';
-import { getLineIdToken } from './line-entry.js';
+import { getLineIdToken } from './line-entry.js?v=20261214e';
 import { StableHeartRate, completedBmi } from './stable-reading.js';
 import { apiOrigin } from './config.js';
 import { RoiApi } from './roi-api.js';
@@ -138,6 +138,16 @@ function initPlots(worker) {
   worker.postMessage({ type: 'init', payload }, transfers);
 }
 
+function withTimeout(promise, milliseconds, stage) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(stage + '逾時，請重新開始量測')), milliseconds);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function start() {
   const s = { workers: [], controller: new AbortController(), raf: 0,
     heartWindow: new StableHeartRate(), measurementId: crypto.randomUUID(), lineSent: false };
@@ -162,34 +172,30 @@ async function start() {
     el('cameraDot').classList.add('on');
     await video.play();
     if (active !== s) return;
-    if (el('sendLineResult')?.checked) {
-      el('lineResultStatus').textContent = '正在確認 LINE 身分…';
-      getLineIdToken().then(token => {
-        s.lineToken = token;
-        if (active === s) el('lineResultStatus').textContent = '等待穩定心率與完整 BMI 片段';
-        if (s.stableHeart && (s.bmi || s.bmiUnavailable)) sendLineResult(s);
-      }).catch(error => {
-        if (active === s) el('lineResultStatus').textContent = 'LINE 回傳未啟用：' + error.message;
-      });
-    }
-    el('cameraStatus').textContent = '攝影機串流中，正在載入本機模型';
-    const vision = await FilesetResolver.forVisionTasks(asset('runtime/vision/wasm'));
+    el('cameraStatus').textContent = '相機已啟動，載入臉部偵測環境';
+    const vision = await withTimeout(FilesetResolver.forVisionTasks(asset('runtime/vision/wasm')), 45000, '臉部偵測環境載入');
     if (active !== s) return;
+    el('cameraStatus').textContent = '正在初始化臉部偵測器';
     const detectorOptions = { modelAssetPath: asset('models/blaze_face_short_range.tflite') };
     const detectorFor = delegate => FaceDetector.createFromOptions(vision, {
       baseOptions: { ...detectorOptions, delegate }, runningMode: 'VIDEO'
     });
     let detector;
-    try { detector = await detectorFor('GPU'); }
-    catch (error) { if (active !== s) return; detector = await detectorFor('CPU'); }
+    if (/\bLine\//i.test(navigator.userAgent)) {
+      detector = await withTimeout(detectorFor('CPU'), 45000, '臉部偵測器初始化');
+    } else {
+      try { detector = await withTimeout(detectorFor('GPU'), 15000, 'GPU 臉部偵測器初始化'); }
+      catch (error) { if (active !== s) return; detector = await withTimeout(detectorFor('CPU'), 45000, 'CPU 臉部偵測器初始化'); }
+    }
     if (active !== s) { detector.close(); return; }
     s.detector = detector;
+    el('cameraStatus').textContent = '正在下載本機心率模型';
     const files = ['model.tflite', 'proj.tflite', 'sqi_model.tflite', 'psd_model.tflite'];
-    const [modelBuffer, projBuffer, sqiBuffer, psdBuffer, stateJson] = await Promise.all([
+    const [modelBuffer, projBuffer, sqiBuffer, psdBuffer, stateJson] = await withTimeout(Promise.all([
       ...files.map(name => modelFile(s, name).then(response => response.arrayBuffer())),
       modelFile(s, 'state.gz').then(response => new Response(
         response.body.pipeThrough(new DecompressionStream('gzip'))).json())
-    ]);
+    ]), 60000, '本機心率模型下載');
     if (active !== s) return;
     const inference = spawn(s, 'inference');
     const spectrum = spawn(s, 'psd');
@@ -231,11 +237,22 @@ async function start() {
       }
       if (facePresent) plot.postMessage({ type: 'psd_data', payload: { psd, freq, peakIdx: peak } });
     }
-    await Promise.all([
+    el('cameraStatus').textContent = '正在啟動本機心率模型';
+    await withTimeout(Promise.all([
       initModel(s, inference, { modelBuffer, projBuffer, stateJson }, onBvp),
       initModel(s, spectrum, { sqiBuffer, psdBuffer }, onSpectrum)
-    ]);
+    ]), 60000, '本機心率模型啟動');
     if (active !== s) return;
+    if (el('sendLineResult')?.checked) {
+      el('lineResultStatus').textContent = '正在確認 LINE 身分…';
+      getLineIdToken().then(token => {
+        s.lineToken = token;
+        if (active === s) el('lineResultStatus').textContent = '等待穩定心率與完整 BMI 片段';
+        if (s.stableHeart && (s.bmi || s.bmiUnavailable)) sendLineResult(s);
+      }).catch(error => {
+        if (active === s) el('lineResultStatus').textContent = 'LINE 回傳未啟用：' + error.message;
+      });
+    }
     function localOnly() {
       s.roi?.close();
       s.roi = null;
