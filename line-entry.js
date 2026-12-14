@@ -11,23 +11,12 @@ if (inLine) {
 }
 
 if (liffId && inLine) {
-  const button = document.getElementById('startButton');
-  const label = document.getElementById('startButtonText');
-  button.disabled = true;
-  label.textContent = '連接 LINE…';
-  const fallback = setTimeout(ready, 12000);
-  const ready = () => {
-    clearTimeout(fallback);
-    button.disabled = false;
-    label.textContent = '開始 Live 監測';
-  };
   const sdk = document.createElement('script');
   sdk.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
   sdk.onload = () => {
-    try { Promise.resolve(window.liff.init({ liffId })).then(ready, ready); }
-    catch { ready(); }
+    try { Promise.resolve(window.liff.init({ liffId })).catch(() => {}); }
+    catch {}
   };
-  sdk.onerror = ready;
   document.head.appendChild(sdk);
 }
 
