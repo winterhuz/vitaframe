@@ -1,7 +1,7 @@
 let bvpCtx = null;
 let bvpWidth = 0;
 let bvpHeight = 0;
-const BVP_BUFFER_LEN = 225;
+const BVP_BUFFER_LEN = 150;
 let bvpBuffer = new Float32Array(BVP_BUFFER_LEN);
 let bvpCursor = 0;
 const BVP_Y_MIN = -1.5;
@@ -354,3 +354,4 @@ function drawTrend() {
 
     trendCtx.setLineDash([]);
 }
+
