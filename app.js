@@ -130,6 +130,11 @@ async function start() {
     });
     if (active !== s) { stream.getTracks().forEach(track => track.stop()); return; }
     s.stream = stream;
+    stream.getVideoTracks()[0].onended = () => { if (active === s) stop('攝影機已中斷'); };
+    video.srcObject = stream;
+    await video.play();
+    if (active !== s) return;
+    el('cameraStatus').textContent = '攝影機串流中，正在載入本機模型';
     const vision = await FilesetResolver.forVisionTasks(asset('runtime/vision/wasm'));
     if (active !== s) return;
     const detectorOptions = { modelAssetPath: asset('models/blaze_face_short_range.tflite') };
@@ -203,10 +208,6 @@ async function start() {
       el('transportStatus').textContent = '傳輸加密已啟用';
       showReading({ status: 'warming' });
     }).catch(() => { if (active === s) localOnly(); });
-    stream.getVideoTracks()[0].onended = () => { if (active === s) stop('攝影機已中斷'); };
-    video.srcObject = stream;
-    await video.play();
-    if (active !== s) return;
     if (navigator.wakeLock) {
       navigator.wakeLock.request('screen').then(lock => {
         if (active === s) s.wakeLock = lock;
@@ -310,4 +311,5 @@ async function start() {
 button.addEventListener('click', () => active ? stop() : start());
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 window.addEventListener('pagehide', () => stop());
+
 
