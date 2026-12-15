@@ -1,5 +1,5 @@
 import { bmiModels, showReading } from './bmi-readings.js';
-import { getLineIdToken } from './line-entry.js?v=20261214f';
+import { getLineIdToken } from './line-entry.js?v=20261215e';
 import { StableHeartRate, completedBmi } from './stable-reading.js';
 import { apiOrigin } from './config.js';
 import { RoiApi } from './roi-api.js';
