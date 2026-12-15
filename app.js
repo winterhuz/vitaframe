@@ -4,7 +4,7 @@ import { StableHeartRate, completedBmi } from './stable-reading.js';
 import { apiOrigin } from './config.js';
 import { RoiApi } from './roi-api.js';
 import { openChannel } from './secure-channel.js';
-import { FaceDetector, FilesetResolver } from './facephys/runtime/vision/vision_bundle.mjs';
+import { createFaceDetector } from './face-detector.js?v=20261215f';
 import { KalmanFilter1D } from './facephys/kalman.js';
 
 const el = id => document.getElementById(id);
@@ -174,20 +174,11 @@ async function start() {
     await video.play();
     if (active !== s) return;
     el('cameraStatus').textContent = '相機已啟動，載入臉部偵測環境';
-    const vision = await withTimeout(FilesetResolver.forVisionTasks(asset('runtime/vision/wasm')), 45000, '臉部偵測環境載入');
-    if (active !== s) return;
     el('cameraStatus').textContent = '正在初始化臉部偵測器';
-    const detectorOptions = { modelAssetPath: asset('models/blaze_face_short_range.tflite') };
-    const detectorFor = delegate => FaceDetector.createFromOptions(vision, {
-      baseOptions: { ...detectorOptions, delegate }, runningMode: 'VIDEO'
+    const detector = await createFaceDetector({
+      model: asset('models/blaze_face_short_range.tflite'),
+      wasm: asset('runtime/vision/wasm'), signal: s.controller.signal
     });
-    let detector;
-    if (/\bLine\//i.test(navigator.userAgent)) {
-      detector = await withTimeout(detectorFor('CPU'), 45000, '臉部偵測器初始化');
-    } else {
-      try { detector = await withTimeout(detectorFor('GPU'), 15000, 'GPU 臉部偵測器初始化'); }
-      catch (error) { if (active !== s) return; detector = await withTimeout(detectorFor('CPU'), 45000, 'CPU 臉部偵測器初始化'); }
-    }
     if (active !== s) { detector.close(); return; }
     s.detector = detector;
     el('cameraStatus').textContent = '正在下載本機心率模型';
@@ -297,7 +288,7 @@ async function start() {
     el('localWaveEmpty').lastElementChild.textContent = '等待臉部進入畫面';
     started = lastTick = fpsTime = performance.now();
 
-    function processFrame(now) {
+    async function processFrame(now) {
       const captured = Date.now();
       if (previous) {
         dt = dt * 0.997 + 0.003 * (captured - previous) / 1000;
@@ -305,7 +296,9 @@ async function start() {
       } else virtualTime = captured;
       previous = captured;
       frameCtx.drawImage(video, 0, 0, frame.width, frame.height);
-      const face = detector.detectForVideo(video, now).detections[0];
+      const detection = await detector.detectForVideo(video, now);
+      if (active !== s) return;
+      const face = detection.detections[0];
       box.clearRect(0, 0, overlay.width, overlay.height);
       facePresent = Boolean(face);
       el('faceStatus').textContent = face ? 'BlazeFace 已偵測' : '未偵測到臉部';
@@ -358,7 +351,7 @@ async function start() {
       inference.postMessage({ type: 'run', payload: { imgData: rgb, dtVal: dt, timestamp: virtualTime } }, [rgb.buffer]);
     }
 
-    function tick(now) {
+    async function tick(now) {
       if (active !== s) return;
       try {
         const elapsed = now - lastTick;
@@ -366,7 +359,8 @@ async function start() {
         if (elapsed >= 1000 / 30 && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
           lastVideoTime = video.currentTime;
           lastTick = now - elapsed % (1000 / 30);
-          processFrame(now);
+          await processFrame(now);
+          if (active !== s) return;
           if (++frameCount % 30 === 0) {
             el('fps').textContent = (30000 / (now - fpsTime)).toFixed(1) + ' FPS';
             fpsTime = now;
@@ -375,7 +369,7 @@ async function start() {
           }
         }
         s.raf = requestAnimationFrame(tick);
-      } catch (error) { stop(error.message); }
+      } catch (error) { if (active === s) stop(error.message); }
     }
     s.raf = requestAnimationFrame(tick);
   } catch (error) {
