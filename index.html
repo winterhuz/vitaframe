@@ -62,22 +62,26 @@
         </div>
 
         <div class="right-column">
-          <article class="panel readings-panel" id="readings"><div class="vitals-grid"><div class="reading-feature live-heart"><div class="reading-title">瀏覽器即時心率</div><div class="reading-value-line"><strong class="feature-value" id="localHeartRate">-</strong><span class="value-unit">bpm</span></div><div class="sqi-corner">SQI <strong id="localSqi">-</strong></div></div><div class="reading-feature"><div class="reading-title">收縮壓 SBP</div><div class="reading-value-line"><strong class="feature-value" id="systolic_bp">127</strong><span class="value-unit">mmHg</span></div></div><div class="reading-feature"><div class="reading-title">血氧 SpO₂</div><div class="reading-value-line"><strong class="feature-value" id="spo2">97</strong><span class="value-unit">%</span></div></div><div class="reading-feature"><div class="reading-title">舒張壓 DBP</div><div class="reading-value-line"><strong class="feature-value" id="diastolic_bp">72</strong><span class="value-unit">mmHg</span></div></div>
-            </div>
-            <div class="reading-feature"><div class="reading-title">內臟脂肪 VAT</div><div class="reading-value-line"><strong class="feature-value" id="visceral_fat">3.5</strong></div></div><div class="reading-feature"><div class="reading-title">皮下脂肪 SAT</div><div class="reading-value-line"><strong class="feature-value" id="subcutaneous_fat">13.4</strong></div></div><div class="reading-feature"><div class="reading-title">BMI</div><div class="reading-value-line"><strong class="feature-value" id="attention_shift">21.2</strong><span class="value-unit">kg/m²</span></div></div>
-            
-            </div><p class="readings-footnote" id="apiStatus" role="status">等待開始</p>
-            <div class="reading-value-line"><strong class="feature-value" id="localHeartRate">-</strong><span class="value-unit">bpm</span></div><div class="sqi-corner">SQI <strong id="localSqi">-</strong></div></div>
-            <h3>本機 BVP 功率頻譜（Hz）</h3><canvas class="plot" id="psd" aria-label="BVP 功率頻譜"></canvas>
-            <h3>本機心率趨勢（bpm）</h3><canvas class="plot" id="trend" aria-label="最近五分鐘心率趨勢"></canvas>
-          </article>
+          <article class="panel readings-panel" id="readings"><div class="vitals-grid">
+<div class="reading-feature live-heart"><div class="reading-title">瀏覽器即時心率</div><div class="reading-value-line"><strong class="feature-value" id="localHeartRate">-</strong><span class="value-unit">bpm</span></div><div class="sqi-corner">SQI <strong id="localSqi">-</strong></div></div>
+<div class="reading-feature"><div class="reading-title">收縮壓 SBP</div><div class="reading-value-line"><strong class="feature-value" id="systolic_bp">127</strong><span class="value-unit">mmHg</span></div></div>
+<div class="reading-feature"><div class="reading-title">血氧 SpO₂</div><div class="reading-value-line"><strong class="feature-value" id="spo2">97</strong><span class="value-unit">%</span></div></div>
+<div class="reading-feature"><div class="reading-title">舒張壓 DBP</div><div class="reading-value-line"><strong class="feature-value" id="diastolic_bp">72</strong><span class="value-unit">mmHg</span></div></div>
+<div class="reading-feature"><div class="reading-title">內臟脂肪 VAT</div><div class="reading-value-line"><strong class="feature-value" id="visceral_fat">3.5</strong></div></div>
+<div class="reading-feature"><div class="reading-title">皮下脂肪 SAT</div><div class="reading-value-line"><strong class="feature-value" id="subcutaneous_fat">13.4</strong></div></div>
+<div class="reading-feature"><div class="reading-title">BMI</div><div class="reading-value-line"><strong class="feature-value" id="attention_shift">21.2</strong><span class="value-unit">kg/m²</span></div></div>
+</div>
+<p class="readings-footnote" id="apiStatus" role="status">等待開始</p>
+<h3>本機 BVP 功率頻譜（Hz）</h3><canvas class="plot" id="psd" aria-label="BVP 功率頻譜"></canvas>
+<h3>本機心率趨勢（bpm）</h3><canvas class="plot" id="trend" aria-label="最近五分鐘心率趨勢"></canvas>
+</article>
         </div>
       </section>
 
       <footer class="page-footer"><span>VITALSENSE <span>·</span> 本機生理監測平台</span><span>DEMO ENVIRONMENT&nbsp; / &nbsp;研究驗證介面</span></footer>
     </main>
   </div>
-  <script type="module" src="app.js?v=20261215c"></script>
+  <script type="module" src="app.js?v=20261215d"></script>
 </body>
 </html>
 
