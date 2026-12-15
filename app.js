@@ -37,7 +37,6 @@ function clearPlots() {
 function stop(message = '監測已停止') {
   const s = active;
   if (!s) return;
-  const restartContext = s.detectorPending === true;
   if (message === '監測已停止' && s.lineToken && s.stableHeart && !s.lineSent) sendLineResult(s);
   active = null;
   s.roi?.close();
@@ -65,13 +64,6 @@ function stop(message = '監測已停止') {
   el('apiStatus').textContent = message;
   el('fps').textContent = '— FPS';
   el('scanTime').textContent = '00:00';
-  if (restartContext) {
-    button.disabled = true;
-    el('cameraStatus').textContent = '正在重設尚未完成的偵測環境';
-    const fresh = new URL(location.href);
-    fresh.searchParams.set('restart', Date.now().toString());
-    setTimeout(() => location.replace(fresh.href), 100);
-  }
 }
 
 async function sendLineResult(s) {
@@ -123,6 +115,7 @@ function initModel(s, worker, payload, onResult) {
       } else if (data.type === 'error') {
         const error = new Error(data.msg);
         reject(error);
+        stop(error.message);
       } else if (data.type === 'result') onResult(data.payload);
     };
     const buffers = Object.values(payload).filter(value => value instanceof ArrayBuffer);
@@ -185,16 +178,9 @@ async function start() {
     if (active !== s) return;
     el('cameraStatus').textContent = '正在初始化臉部偵測器';
     const detectorOptions = { modelAssetPath: asset('models/blaze_face_short_range.tflite') };
-    const detectorFor = delegate => {
-      s.detectorPending = true;
-      return FaceDetector.createFromOptions(vision, {
-        baseOptions: { ...detectorOptions, delegate }, runningMode: 'VIDEO'
-      }).then(detector => {
-        s.detectorPending = false;
-        if (active !== s) { detector.close(); throw new DOMException('Stopped', 'AbortError'); }
-        return detector;
-      }, error => { s.detectorPending = false; throw error; });
-    };
+    const detectorFor = delegate => FaceDetector.createFromOptions(vision, {
+      baseOptions: { ...detectorOptions, delegate }, runningMode: 'VIDEO'
+    });
     let detector;
     if (/\bLine\//i.test(navigator.userAgent)) {
       detector = await withTimeout(detectorFor('CPU'), 45000, '臉部偵測器初始化');
@@ -257,11 +243,11 @@ async function start() {
       }
       if (facePresent) plot.postMessage({ type: 'psd_data', payload: { psd, freq, peakIdx: peak } });
     }
-    el('cameraStatus').textContent = '正在啟動本機心率模型（1/2）';
-    await withTimeout(initModel(s, inference, { modelBuffer, projBuffer, stateJson }, onBvp), 60000, '心率模型啟動');
-    if (active !== s) return;
-    el('cameraStatus').textContent = '正在啟動頻譜與訊號品質模型（2/2）';
-    await withTimeout(initModel(s, spectrum, { sqiBuffer, psdBuffer }, onSpectrum), 60000, '頻譜模型啟動');
+    el('cameraStatus').textContent = '正在啟動本機心率模型';
+    await withTimeout(Promise.all([
+      initModel(s, inference, { modelBuffer, projBuffer, stateJson }, onBvp),
+      initModel(s, spectrum, { sqiBuffer, psdBuffer }, onSpectrum)
+    ]), 60000, '本機心率模型啟動');
     if (active !== s) return;
     if (el('sendLineResult')?.checked) {
       el('lineResultStatus').textContent = '正在確認 LINE 身分…';
