@@ -29,3 +29,5 @@ body{background:#f4f7f5;color:#263b31}.sidebar{background:#fff;border-right:0;bo
 #faceStatus[hidden]{display:none!important}
 .vitals-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.vitals-grid .reading-feature{grid-column:span 1!important}
 @media(max-width:820px){.vitals-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.vitals-grid .reading-feature{grid-column:span 1!important}}
+
+.vitals-grid .feature-value{color:#111!important}
