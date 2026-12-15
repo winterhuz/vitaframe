@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#071411" />
   <title>VITALSENSE｜本機生理監測</title>
-  <link rel="stylesheet" href="styles.css?v=20261214d" />
+  <link rel="stylesheet" href="styles.css?v=presentation-20261215" />
   <link rel="stylesheet" href="signal.css" />
 </head>
 <body>
@@ -38,14 +38,11 @@
         <div class="session-meta"><div class="session-date"><span class="calendar-icon">▦</span><span id="dateLabel">—</span></div><div class="live-indicator"><span></span>即時工作站</div></div>
       </section>
 
-      <nav class="phone-entry" aria-label="手機入口">
-        <a id="lineShare" rel="noreferrer" hidden>分享到 LINE</a>
-        <a id="externalBrowser" href="./?openExternalBrowser=1" hidden>改用手機瀏覽器</a>
-      </nav>
+      
       <section class="dashboard-grid">
         <div class="left-column">
           <article class="panel video-panel">
-            <div class="panel-header video-header"><div><div class="panel-kicker">01 <span>・</span>影像擷取</div><h2>即時影像</h2></div><div class="capture-status"><span class="status-dot" id="cameraDot"></span><span id="cameraStatus">攝影機未啟動</span></div></div>
+            <div class="panel-header video-header"><div><div class="panel-kicker">01 <span>・</span>即時影像 <span style="margin-left:8px" id="buildVersion">e-r2</span></div></div><div class="capture-status"><span class="status-dot" id="cameraDot"></span><span id="cameraStatus">攝影機未啟動</span></div></div>
             <div class="video-stage" id="videoStage">
               <video id="cameraVideo" autoplay muted playsinline></video>
               <div class="video-placeholder" id="videoPlaceholder"><div class="placeholder-orbit"><span class="orbit-ring"></span><span class="placeholder-camera">◉</span></div><strong>等待影像輸入</strong><span>啟動攝影機，開始臉部影像擷取</span></div>
@@ -54,35 +51,38 @@
               <div class="video-overlay-bottom"><span class="scan-status"><b></b><span id="scanText">等待開始</span></span><span class="scan-time" id="scanTime">00:00</span></div>
               <div class="scan-line" aria-hidden="true"></div>
             </div>
-            <div class="video-footer"><div class="privacy-note"><span class="privacy-lock">▣</span><span>心率在手機計算；BMI 開放且有名額時，會加密傳送 64×64 臉部影格至展示工作站<span class="privacy-sub">點選開始即同意本次量測，可隨時停止。</span><label class="line-result-optin"><input id="sendLineResult" type="checkbox">量測完成後，將穩定心率與可用的 BMI 估計值傳到 LINE 官方帳號聊天室</label><span class="privacy-sub" id="lineResultStatus" role="status">需以 LINE 登入並加入好友；在聊天室傳「開啟提醒」可訂閱每日提醒。</span></span></div><button class="primary-button" id="startButton" type="button" aria-pressed="false"><span class="button-play">▶</span><span id="startButtonText">開始 Live 監測</span><span class="button-arrow">↗</span></button></div>
+            <div class="video-footer"><div class="consent-options"><label class="consent-option"><input type="checkbox" id="measurementConsent" checked><span>同意本次相機量測</span></label><label class="consent-option"><input type="checkbox" id="sendLineResult"><span>量測結果傳至 LINE</span></label></div><button class="primary-button" id="startButton" type="button" aria-pressed="false"><span class="button-play">▶</span><span id="startButtonText">開始 Live 監測</span><span class="button-arrow">↗</span></button></div>
           </article>
 
           <article class="panel waveform-panel" id="waveform">
             <div class="panel-header waveform-header"><div><div class="panel-kicker">02 <span>・</span>本機即時訊號</div><h2>本機 FacePhys 血容積脈波</h2></div><div class="signal-legend"><span class="legend-dot"></span>FacePhys<span class="legend-unit">BVP</span></div></div>
-            <div class="local-wave-wrap" id="localWaveWrap"><canvas id="localWaveform" aria-label="FacePhys 模型 BVP 掃描波形"></canvas><div class="wave-empty" id="localWaveEmpty"><span class="wave-empty-line"></span><span>等待開始量測</span></div></div>
-            <div class="wave-footer"><div class="signal-quality"><span class="quality-ring">⌖</span><span>臉部狀態</span><strong id="faceStatus">尚未啟動</strong></div><div class="wave-info">150 點掃描窗</div></div>
-          </article>
+            <div class="local-wave-wrap" id="localWaveWrap"><img class="demo-waveform-image" src="waveform-demo.png" alt=""><canvas id="localWaveform" aria-label="FacePhys 模型 BVP 掃描波形"></canvas><div class="wave-empty" id="localWaveEmpty"><span class="wave-empty-line"></span><span>等待開始量測</span></div></div>
+            
+          <span id="faceStatus" hidden>尚未啟動</span></article>
         </div>
 
         <div class="right-column">
-          <article class="panel readings-panel" id="readings">
-            <div class="panel-header readings-header"><div><div class="panel-kicker">03 <span>・</span>模型輸出</div><h2>模型估計 BMI</h2></div></div>
-            <div class="reading-feature"><div class="reading-title">Attention Shift</div><div class="reading-value-line"><strong class="feature-value" id="attention_shift">—</strong><span class="value-unit">kg/m²</span></div></div>
-            <div class="reading-feature"><div class="reading-title">ResNet152-3D</div><div class="reading-value-line"><strong class="feature-value" id="resnet152_3d">—</strong><span class="value-unit">kg/m²</span></div></div>
-            <div class="reading-feature"><div class="reading-title">Mean Pool</div><div class="reading-value-line"><strong class="feature-value" id="mean_pool">—</strong><span class="value-unit">kg/m²</span></div></div>
-            <p class="readings-footnote" id="apiStatus" role="status">等待開始</p>
-            <h3>瀏覽器即時心率</h3>
-            <div class="reading-range"><span><strong id="localHeartRate">-</strong> bpm</span><span>本機 SQI <strong id="localSqi">-</strong></span></div>
-            <h3>本機 BVP 功率頻譜（Hz）</h3><canvas class="plot" id="psd" aria-label="BVP 功率頻譜"></canvas>
-            <h3>本機心率趨勢（bpm）</h3><canvas class="plot" id="trend" aria-label="最近五分鐘心率趨勢"></canvas>
-          </article>
+          <article class="panel readings-panel" id="readings"><div class="vitals-grid">
+<div class="reading-feature live-heart"><div class="reading-title">瀏覽器即時心率</div><div class="reading-value-line"><strong class="feature-value" id="localHeartRate">78</strong><span class="value-unit">bpm</span></div><div class="sqi-corner">SQI <strong id="localSqi">-</strong></div></div>
+<div class="reading-feature"><div class="reading-title">收縮壓 SBP</div><div class="reading-value-line"><strong class="feature-value" id="systolic_bp">127</strong><span class="value-unit">mmHg</span></div></div>
+<div class="reading-feature"><div class="reading-title">血氧 SpO₂</div><div class="reading-value-line"><strong class="feature-value" id="spo2">97</strong><span class="value-unit">%</span></div></div>
+<div class="reading-feature"><div class="reading-title">舒張壓 DBP</div><div class="reading-value-line"><strong class="feature-value" id="diastolic_bp">72</strong><span class="value-unit">mmHg</span></div></div>
+<div class="reading-feature"><div class="reading-title">內臟脂肪 VAT</div><div class="reading-value-line"><strong class="feature-value" id="visceral_fat">3.5</strong></div></div>
+<div class="reading-feature"><div class="reading-title">皮下脂肪 SAT</div><div class="reading-value-line"><strong class="feature-value" id="subcutaneous_fat">13.4</strong></div></div>
+<div class="reading-feature"><div class="reading-title">BMI</div><div class="reading-value-line"><strong class="feature-value" id="attention_shift">21.2</strong><span class="value-unit">kg/m²</span></div></div>
+</div>
+<p class="readings-footnote" id="apiStatus" role="status">等待開始</p>
+<h3>本機 BVP 功率頻譜（Hz）</h3><canvas class="plot" id="psd" aria-label="BVP 功率頻譜"></canvas>
+<h3>本機心率趨勢（bpm）</h3><canvas class="plot" id="trend" aria-label="最近五分鐘心率趨勢"></canvas>
+</article>
         </div>
       </section>
 
       <footer class="page-footer"><span>VITALSENSE <span>·</span> 本機生理監測平台</span><span>DEMO ENVIRONMENT&nbsp; / &nbsp;研究驗證介面</span></footer>
     </main>
   </div>
-  <script type="module" src="app.js?v=20261214f"></script>
+  <script type="module" src="app.presentation-20261215.js"></script>
+<span id="lineResultStatus" hidden></span>
 </body>
 </html>
 
