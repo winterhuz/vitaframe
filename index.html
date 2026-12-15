@@ -38,10 +38,7 @@
         <div class="session-meta"><div class="session-date"><span class="calendar-icon">▦</span><span id="dateLabel">—</span></div><div class="live-indicator"><span></span>即時工作站</div></div>
       </section>
 
-      <nav class="phone-entry" aria-label="手機入口">
-        <a id="lineShare" rel="noreferrer" hidden>分享到 LINE</a>
-        <a id="externalBrowser" href="./?openExternalBrowser=1" hidden>改用手機瀏覽器</a>
-      </nav>
+      
       <section class="dashboard-grid">
         <div class="left-column">
           <article class="panel video-panel">
@@ -54,7 +51,7 @@
               <div class="video-overlay-bottom"><span class="scan-status"><b></b><span id="scanText">等待開始</span></span><span class="scan-time" id="scanTime">00:00</span></div>
               <div class="scan-line" aria-hidden="true"></div>
             </div>
-            <div class="video-footer"><div class="privacy-note"><span class="privacy-lock">▣</span><span>心率在手機計算；BMI 開放且有名額時，會加密傳送 64×64 臉部影格至展示工作站<span class="privacy-sub">點選開始即同意本次量測，可隨時停止。</span><label class="line-result-optin"><input id="sendLineResult" type="checkbox">量測完成後，將穩定心率與可用的 BMI 估計值傳到 LINE 官方帳號聊天室</label><span class="privacy-sub" id="lineResultStatus" role="status">需以 LINE 登入並加入好友；在聊天室傳「開啟提醒」可訂閱每日提醒。</span></span></div><button class="primary-button" id="startButton" type="button" aria-pressed="false"><span class="button-play">▶</span><span id="startButtonText">開始 Live 監測</span><span class="button-arrow">↗</span></button></div>
+            <div class="video-footer"><label class="measure-consent"><input type="checkbox" id="measurementConsent" checked><span>我同意本次相機量測；心率在手機計算，BMI 開放時加密傳送 64×64 臉部影格。</span><span class="line-result-optin"><input type="checkbox" id="sendLineResult">量測後傳送結果至 LINE</span></label><button class="primary-button" id="startButton" type="button" aria-pressed="false"><span class="button-play">▶</span><span id="startButtonText">開始 Live 監測</span><span class="button-arrow">↗</span></button></div>
           </article>
 
           <article class="panel waveform-panel" id="waveform">
@@ -66,12 +63,11 @@
 
         <div class="right-column">
           <article class="panel readings-panel" id="readings"><div class="vitals-grid">
-            <div class="panel-header readings-header"><div><div class="panel-kicker">03 <span>・</span>模型輸出</div><h2>模型估計 BMI</h2></div></div>
+            <div class="panel-header readings-header"><div><div class="panel-kicker">03 <span>・</span>模型輸出</div><h2>模型輸出</h2></div></div>
             <div class="reading-feature"><div class="reading-title">收縮壓 SBP</div><div class="reading-value-line"><strong class="feature-value" id="systolic_bp">127</strong><span class="value-unit">mmHg</span></div></div><div class="reading-feature"><div class="reading-title">舒張壓 DBP</div><div class="reading-value-line"><strong class="feature-value" id="diastolic_bp">72</strong><span class="value-unit">mmHg</span></div></div><div class="reading-feature"><div class="reading-title">血氧 SpO₂</div><div class="reading-value-line"><strong class="feature-value" id="spo2">97</strong><span class="value-unit">%</span></div></div><div class="reading-feature"><div class="reading-title">內臟脂肪 VAT</div><div class="reading-value-line"><strong class="feature-value" id="visceral_fat">3.5</strong></div></div><div class="reading-feature"><div class="reading-title">皮下脂肪 SAT</div><div class="reading-value-line"><strong class="feature-value" id="subcutaneous_fat">13.4</strong></div></div><div class="reading-feature"><div class="reading-title">BMI</div><div class="reading-value-line"><strong class="feature-value" id="attention_shift">21.2</strong><span class="value-unit">kg/m²</span></div></div>
             
             </div><p class="readings-footnote" id="apiStatus" role="status">等待開始</p>
-            <h3>瀏覽器即時心率</h3>
-            <div class="reading-range"><span><strong id="localHeartRate">-</strong> bpm</span><span>本機 SQI <strong id="localSqi">-</strong></span></div>
+            <div class="reading-feature live-heart"><div class="reading-title">瀏覽器即時心率</div><div class="reading-value-line"><strong class="feature-value" id="localHeartRate">-</strong><span class="value-unit">bpm</span></div><div class="sqi-corner">SQI <strong id="localSqi">-</strong></div></div>
             <h3>本機 BVP 功率頻譜（Hz）</h3><canvas class="plot" id="psd" aria-label="BVP 功率頻譜"></canvas>
             <h3>本機心率趨勢（bpm）</h3><canvas class="plot" id="trend" aria-label="最近五分鐘心率趨勢"></canvas>
           </article>
