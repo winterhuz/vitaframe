@@ -4,3 +4,10 @@
 .line-result-optin input { margin-right: 6px; accent-color: #35c99b; }
 #lineResultStatus { display: block; margin-top: 4px; }
 
+
+/* Attachment palette and compact mobile readings layout */
+:root{--bg:#081310;--sidebar:#0b1915;--panel:#10201b;--panel2:#0d1c17;--line:#20342c;--text:#ebf3ec;--muted:#81948a;--green:#8ee0af;--green2:#46bd83}
+.vitals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.vitals-grid .reading-feature{margin:0;min-width:0;padding:10px 12px;background:#13251e;border:1px solid #294237;border-radius:9px}
+.vitals-grid .feature-value{font-size:30px;line-height:1.05;color:#e9f2eb}
+@media(max-width:760px){.app-shell{display:block}.sidebar{display:none}.main-content{margin-left:0;padding:0 14px 20px}.dashboard-grid{grid-template-columns:minmax(0,1fr);gap:14px}.right-column{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.vitals-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vitals-grid .reading-feature{padding:9px}.vitals-grid .reading-feature:last-child{grid-column:1/-1}.video-stage{height:clamp(220px,72vw,360px)}}
