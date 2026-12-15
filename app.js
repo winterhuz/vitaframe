@@ -173,24 +173,30 @@ async function start() {
     el('cameraDot').classList.add('on');
     await video.play();
     if (active !== s) return;
-    el('cameraStatus').textContent = '攝影機串流中，正在載入本機模型';
-    const vision = await FilesetResolver.forVisionTasks(asset('runtime/vision/wasm'));
+    el('cameraStatus').textContent = '相機已啟動，載入臉部偵測環境';
+    const vision = await withTimeout(FilesetResolver.forVisionTasks(asset('runtime/vision/wasm')), 45000, '臉部偵測環境載入');
     if (active !== s) return;
+    el('cameraStatus').textContent = '正在初始化臉部偵測器';
     const detectorOptions = { modelAssetPath: asset('models/blaze_face_short_range.tflite') };
     const detectorFor = delegate => FaceDetector.createFromOptions(vision, {
       baseOptions: { ...detectorOptions, delegate }, runningMode: 'VIDEO'
     });
     let detector;
-    try { detector = await detectorFor('GPU'); }
-    catch (error) { if (active !== s) return; detector = await detectorFor('CPU'); }
+    if (/\bLine\//i.test(navigator.userAgent)) {
+      detector = await withTimeout(detectorFor('CPU'), 45000, '臉部偵測器初始化');
+    } else {
+      try { detector = await withTimeout(detectorFor('GPU'), 15000, 'GPU 臉部偵測器初始化'); }
+      catch (error) { if (active !== s) return; detector = await withTimeout(detectorFor('CPU'), 45000, 'CPU 臉部偵測器初始化'); }
+    }
     if (active !== s) { detector.close(); return; }
     s.detector = detector;
+    el('cameraStatus').textContent = '正在下載本機心率模型';
     const files = ['model.tflite', 'proj.tflite', 'sqi_model.tflite', 'psd_model.tflite'];
-    const [modelBuffer, projBuffer, sqiBuffer, psdBuffer, stateJson] = await Promise.all([
+    const [modelBuffer, projBuffer, sqiBuffer, psdBuffer, stateJson] = await withTimeout(Promise.all([
       ...files.map(name => modelFile(s, name).then(response => response.arrayBuffer())),
       modelFile(s, 'state.gz').then(response => new Response(
         response.body.pipeThrough(new DecompressionStream('gzip'))).json())
-    ]);
+    ]), 60000, '本機心率模型下載');
     if (active !== s) return;
     const inference = spawn(s, 'inference');
     const spectrum = spawn(s, 'psd');
@@ -238,10 +244,10 @@ async function start() {
       if (facePresent) plot.postMessage({ type: 'psd_data', payload: { psd, freq, peakIdx: peak } });
     }
     el('cameraStatus').textContent = '正在啟動本機心率模型';
-    await Promise.all([
+    await withTimeout(Promise.all([
       initModel(s, inference, { modelBuffer, projBuffer, stateJson }, onBvp),
       initModel(s, spectrum, { sqiBuffer, psdBuffer }, onSpectrum)
-    ]);
+    ]), 60000, '本機心率模型啟動');
     if (active !== s) return;
     if (el('sendLineResult')?.checked) {
       el('lineResultStatus').textContent = '正在確認 LINE 身分…';
