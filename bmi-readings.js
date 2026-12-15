@@ -1,5 +1,5 @@
 const el = id => document.getElementById(id);
-export const bmiModels = ['attention_shift', 'resnet152_3d', 'mean_pool'];
+export const bmiModels = ['attention_shift'];
 
 export function showReading(result) {
   if (result.status === 'slow') {
