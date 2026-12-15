@@ -2,13 +2,12 @@ import { liffId } from './config.js';
 // Keep the phone entry usable even when the WebView cannot load the inference runtime.
 if (location.protocol === 'https:') {
   const share = document.getElementById('lineShare');
-  if (share) share.href = 'https://line.me/R/share?text=' + encodeURIComponent('VITALSENSE 生理監測 ' + (liffId ? 'https://liff.line.me/' + liffId : location.origin + location.pathname));
-  if (share) share.hidden = false;
+  share.href = 'https://line.me/R/share?text=' + encodeURIComponent('VITALSENSE 生理監測 ' + (liffId ? 'https://liff.line.me/' + liffId : location.origin + location.pathname));
+  share.hidden = false;
 }
 const inLine = /\bLine\//i.test(navigator.userAgent);
 if (inLine) {
-  const external = document.getElementById('externalBrowser');
-  if (external) external.hidden = false;
+  document.getElementById('externalBrowser').hidden = false;
 }
 
 let ready;
