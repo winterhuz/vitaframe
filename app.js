@@ -4,7 +4,7 @@ import { StableHeartRate, completedBmi } from './stable-reading.js';
 import { apiOrigin } from './config.js';
 import { RoiApi } from './roi-api.js';
 import { openChannel } from './secure-channel.js';
-import { createFaceDetector } from './face-detector.js?v=20261215f';
+import { createFaceDetector } from './face-detector.js?v=20261215g';
 import { KalmanFilter1D } from './facephys/kalman.js';
 
 const el = id => document.getElementById(id);
@@ -177,7 +177,8 @@ async function start() {
     el('cameraStatus').textContent = '正在初始化臉部偵測器';
     const detector = await createFaceDetector({
       model: asset('models/blaze_face_short_range.tflite'),
-      wasm: asset('runtime/vision/wasm'), signal: s.controller.signal
+      wasm: asset('runtime/vision/wasm'), signal: s.controller.signal,
+      onProgress: message => { if (active === s) { el('cameraStatus').textContent = message; el('scanText').textContent = message; } }
     });
     if (active !== s) { detector.close(); return; }
     s.detector = detector;
